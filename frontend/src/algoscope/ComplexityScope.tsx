@@ -60,11 +60,21 @@ export default function ComplexityScope() {
 
   return (
     <div className="flex-1 overflow-auto p-6">
-      <div className="hud text-[13px] tracking-[0.14em] text-ink mb-1">STATIC SOLVER RACE — runtime vs problem size</div>
+      <div className="flex items-center gap-2.5 mb-1">
+        <span className="hud text-[13px] tracking-[0.14em] text-ink">STATIC SOLVER RACE — runtime vs problem size</span>
+        <span
+          className="hud text-[8px] px-1.5 py-0.5 rounded-sm"
+          style={{ color: '#8B98A9', background: '#8B98A915', border: '1px solid #2A3340' }}
+        >
+          BENCHMARK · SWEPT n
+        </span>
+      </div>
       <div className="text-[11px] text-muted mb-4 max-w-[1100px]">
-        Every solver finds the optimal unit→call assignment. As n grows, brute force (O(n!)) and
-        branch-and-bound blow up — yet the <span className="text-optimal">Hungarian algorithm stays polynomial</span>.
-        Problem <span className="text-ink">structure</span>, not just size, decides tractability.
+        The other tabs trace one <span className="text-ink">live</span> dispatch instance; this one is a
+        scaling study — the same four hand-coded solvers timed on random cost matrices as n grows. Every
+        solver finds the optimal unit→call assignment, yet brute force (O(n!)) and branch-and-bound blow up
+        while the <span className="text-optimal">Hungarian algorithm stays polynomial</span>. Problem{' '}
+        <span className="text-ink">structure</span>, not just size, decides tractability.
       </div>
       <div className="grid grid-cols-2 gap-8 max-w-[1180px]">
         <div className="panel-hi rounded p-3">

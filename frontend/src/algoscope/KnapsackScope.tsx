@@ -40,9 +40,21 @@ export default function KnapsackScope() {
       <div className="flex-1 grid grid-cols-[260px_1fr] overflow-hidden">
         {/* items */}
         <div className="border-r border-hair p-4 overflow-auto">
-          <div className="hud text-[11px] tracking-[0.14em] text-charlie mb-1">SURGE TRIAGE · 0/1 KNAPSACK</div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="hud text-[11px] tracking-[0.14em] text-charlie">SURGE TRIAGE · 0/1 KNAPSACK</span>
+            <span
+              className="hud text-[7px] px-1 py-0.5 rounded-sm"
+              style={{
+                color: d.live ? '#34D399' : '#FFC93C',
+                background: d.live ? '#34D39915' : '#FFC93C15',
+                border: `1px solid ${d.live ? '#34D39955' : '#FFC93C55'}`,
+              }}
+            >
+              {d.live ? '● LIVE' : '◔ SAMPLE'}
+            </span>
+          </div>
           <div className="text-[10px] text-faint mb-3">
-            {d.capacity} ALS units · pick the subset of calls maximising lives
+            {d.capacity} idle ALS unit{d.capacity === 1 ? '' : 's'} · pick the subset of criticals that maximises lives
           </div>
           {d.labels.map((lab: string, idx: number) => {
             const picked = done && chosen.includes(idx)

@@ -81,6 +81,8 @@ class World:
         self.config = SimConfig()
         self.events: list[dict] = []
         self.ambient_on = True    # when False, Poisson ambient calls are suppressed (manual mode)
+        self.last_decision = None  # {units, calls} of the most recent non-empty decision epoch
+        self.last_route = None     # {src, dst, unit, call, level} of the most recent dispatch
         self._next_decision = 0.0
         self._cid = 0
         self._arrivals = deque()  # recent arrival times for rate estimation
@@ -201,6 +203,11 @@ class World:
         decisions = self.policy.decide(self)
         # snapshot the candidate pool (idle units) before applying, for the rationale
         pool = [(u.id, u.type, u.node) for u in self.units.values() if u.status == UnitStatus.IDLE]
+        # capture the live instance the policy actually solved — for the Algorithm-Scope
+        pend = [(c.id, c.level, c.kind, c.node) for c in self.calls.values()
+                if c.status == CallStatus.PENDING]
+        if pool and pend:
+            self.last_decision = {"units": pool, "calls": pend}
         dispatched = {uid: cid for uid, cid in decisions}
         for uid, cid in decisions:
             u = self.units.get(uid)
@@ -210,6 +217,8 @@ class World:
             dur, coords = self.graph.route(u.node, c.node)
             if not coords:
                 continue
+            self.last_route = {"src": u.node, "dst": c.node, "unit": u.id,
+                               "call": c.id, "level": LEVEL_NAME[c.level]}
             rationale = self._rationale(c, u, dur, coords, pool, dispatched)
             u.assigned_call = cid
             u.status = UnitStatus.ENROUTE

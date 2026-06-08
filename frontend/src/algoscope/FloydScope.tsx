@@ -4,10 +4,13 @@ import TraceControls from './TraceControls'
 
 const INF = Infinity
 
+const code = (name?: string, i?: number) =>
+  name ? (name.match(/[A-Za-z]/g) || []).join('').slice(0, 3).toUpperCase() : String(i ?? '')
+
 export default function FloydScope() {
   const [d, setD] = useState<any>(null)
   useEffect(() => {
-    fetch('/api/algo/floyd?n=7').then((r) => r.json()).then(setD).catch(() => {})
+    fetch('/api/algo/floyd').then((r) => r.json()).then(setD).catch(() => {})
   }, [])
 
   const trace = d?.trace ?? []
@@ -38,7 +41,6 @@ export default function FloydScope() {
   if (!d) return <div className="flex-1 grid place-items-center text-faint hud text-[12px]">RELAXING ALL PAIRS…</div>
 
   const n = d.n
-  const C = 200
   const node = (idx: number) => ({ x: 110 + 80 * d.coords[idx][0], y: 110 + 80 * d.coords[idx][1] })
 
   return (
@@ -46,8 +48,22 @@ export default function FloydScope() {
       <div className="flex-1 grid grid-cols-[260px_1fr] overflow-hidden">
         {/* graph */}
         <div className="border-r border-hair p-4 flex flex-col">
-          <div className="hud text-[11px] tracking-[0.14em] text-bravo mb-1">FLOYD–WARSHALL · DP</div>
-          <div className="text-[10px] text-faint mb-2">all-pairs shortest paths · O(V³)</div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="hud text-[11px] tracking-[0.14em] text-bravo">FLOYD–WARSHALL · DP</span>
+            <span
+              className="hud text-[7px] px-1 py-0.5 rounded-sm"
+              style={{
+                color: d.live ? '#34D399' : '#FFC93C',
+                background: d.live ? '#34D39915' : '#FFC93C15',
+                border: `1px solid ${d.live ? '#34D39955' : '#FFC93C55'}`,
+              }}
+            >
+              {d.live ? '● REAL ROADS' : '◔ SAMPLE'}
+            </span>
+          </div>
+          <div className="text-[10px] text-faint mb-2">
+            {d.labels ? 'vertices = the six hospital stations · ' : ''}all-pairs shortest travel-time · minutes · O(V³)
+          </div>
           <svg width="100%" viewBox="0 0 220 220" className="flex-1">
             {d.edges.map(([a, b]: number[], idx: number) => {
               const p = node(a)
@@ -60,7 +76,12 @@ export default function FloydScope() {
               return (
                 <g key={idx}>
                   <circle cx={p.x} cy={p.y} r={active ? 10 : 7} fill={active ? '#38BDF833' : '#161d28'} stroke={active ? '#38BDF8' : '#56657A'} strokeWidth={1.5} />
-                  <text x={p.x} y={p.y + 3} fontSize={8} fill="#E6EDF3" textAnchor="middle" fontFamily="JetBrains Mono">{idx}</text>
+                  <text x={p.x} y={p.y + 2.6} fontSize={7} fill="#E6EDF3" textAnchor="middle" fontFamily="JetBrains Mono">{idx}</text>
+                  {d.labels && (
+                    <text x={p.x} y={p.y + 19} fontSize={7} fill={active ? '#38BDF8' : '#8B98A9'} textAnchor="middle" fontFamily="JetBrains Mono">
+                      {code(d.labels[idx])}
+                    </text>
+                  )}
                 </g>
               )
             })}
@@ -72,13 +93,15 @@ export default function FloydScope() {
 
         {/* matrix */}
         <div className="p-4 grid place-items-center overflow-auto">
-          <div className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `28px repeat(${n}, 38px)` }}>
+          <div className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `34px repeat(${n}, 40px)` }}>
             <div />
             {Array.from({ length: n }, (_, j) => (
-              <div key={j} className={`text-center tnum text-[9px] ${j === k ? 'text-bravo' : 'text-faint'}`}>{j}</div>
+              <div key={j} className={`text-center tnum text-[8px] ${j === k ? 'text-bravo' : 'text-faint'}`}>
+                {d.labels ? code(d.labels[j]) : j}
+              </div>
             ))}
             {mat.map((row, ri) => (
-              <Row key={ri} ri={ri} row={row} k={k} cur={cur} />
+              <Row key={ri} ri={ri} row={row} k={k} cur={cur} label={d.labels ? code(d.labels[ri]) : ri} />
             ))}
           </div>
         </div>
@@ -88,10 +111,10 @@ export default function FloydScope() {
   )
 }
 
-function Row({ ri, row, k, cur }: any) {
+function Row({ ri, row, k, cur, label }: any) {
   return (
     <>
-      <div className={`tnum text-[9px] grid place-items-center ${ri === k ? 'text-bravo' : 'text-faint'}`}>{ri}</div>
+      <div className={`tnum text-[8px] grid place-items-center ${ri === k ? 'text-bravo' : 'text-faint'}`}>{label}</div>
       {row.map((v: number, ci: number) => {
         const onK = ri === k || ci === k
         const isCur = cur && cur[0] === ri && cur[1] === ci

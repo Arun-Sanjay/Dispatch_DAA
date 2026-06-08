@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTracePlayer } from './player'
 import TraceControls from './TraceControls'
+import { SEV_COLOR } from '../theme/palette'
 
 function Stat({ l, v }: { l: string; v: string }) {
   return (
@@ -82,9 +83,25 @@ export default function DijkstraScope() {
         <div className="border-l border-hair p-4 flex flex-col gap-3">
           <div>
             <div className="hud text-[11px] tracking-[0.14em] text-optimal">DIJKSTRA · GREEDY SSSP</div>
-            <div className="text-[10px] text-faint mt-1">
-              An expanding wavefront of settled nodes on the real Bengaluru road graph. O((V+E)·log V)
-              with a hand-written binary heap.
+            {d.meta?.unit ? (
+              <div className="mt-1.5 flex items-center gap-1.5 text-[10px] tnum">
+                <span className="text-optimal">{d.meta.unit}</span>
+                <span className="text-faint">→</span>
+                <span style={{ color: SEV_COLOR[d.meta.level] || '#E6EDF3' }}>{d.meta.level}</span>
+                <span className="text-muted">{d.meta.call}</span>
+                <span
+                  className="hud text-[7px] px-1 py-0.5 rounded-sm ml-auto"
+                  style={{ color: '#34D399', background: '#34D39915', border: '1px solid #34D39955' }}
+                >
+                  ● THIS DISPATCH
+                </span>
+              </div>
+            ) : (
+              <div className="mt-1.5 text-[9px] hud text-charlie">◔ SAMPLE ROUTE — no live dispatch yet</div>
+            )}
+            <div className="text-[10px] text-faint mt-2">
+              The exact route the chosen unit drives — an expanding wavefront of settled nodes on the real
+              Bengaluru road graph. O((V+E)·log V) with a hand-written binary heap.
             </div>
           </div>
           <Stat l="NODES SETTLED" v={`${revealReal} / ${d.settled_count}`} />

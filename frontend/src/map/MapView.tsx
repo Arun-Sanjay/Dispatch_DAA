@@ -21,7 +21,7 @@ export default function MapView() {
       pitch: 0,
       bearing: -12,
       attributionControl: false,
-      antialias: true,
+      canvasContextAttributes: { antialias: true },
       dragRotate: true,
     })
     mapRef.current = map

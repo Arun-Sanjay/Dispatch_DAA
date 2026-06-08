@@ -146,23 +146,23 @@ async def ws_endpoint(ws: WebSocket) -> None:
 
 # ---------------------------------------------------------------- Algorithm-Scope
 @app.get("/api/algo/assignment")
-def algo_assignment(n: int = 5) -> dict:
-    return algoscope.assignment_scope(n)
+def algo_assignment() -> dict:
+    return algoscope.assignment_scope(mgr.engine)
 
 
 @app.get("/api/algo/dijkstra")
 def algo_dijkstra() -> dict:
-    return algoscope.dijkstra_scope(mgr.graph)
+    return algoscope.dijkstra_scope(mgr.engine)
 
 
 @app.get("/api/algo/knapsack")
 def algo_knapsack() -> dict:
-    return algoscope.knapsack_scope()
+    return algoscope.knapsack_scope(mgr.engine)
 
 
 @app.get("/api/algo/floyd")
-def algo_floyd(n: int = 7) -> dict:
-    return algoscope.floyd_scope(n)
+def algo_floyd() -> dict:
+    return algoscope.floyd_scope(mgr.engine)
 
 
 @app.get("/api/algo/complexity")

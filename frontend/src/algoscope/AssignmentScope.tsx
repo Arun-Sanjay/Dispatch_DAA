@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useTracePlayer } from './player'
 import TraceControls from './TraceControls'
+import { SEV_COLOR } from '../theme/palette'
 
 function key(i: number, j: number) {
   return `${i},${j}`
@@ -48,54 +49,64 @@ function bnbTree(trace: any[], upto: number) {
 
 const STATE_COLOR: Record<string, string> = { active: '#38BDF8', pruned: '#FF2D3B', incumbent: '#34D399' }
 
-function Matrix({ st, n, starsSet }: { st: any; n: number; starsSet: Set<string> }) {
+function Matrix({ st, rows, cols, starsSet }: { st: any; rows: string[]; cols: any[]; starsSet: Set<string> }) {
+  const n = st.matrix.length
   return (
-    <div className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${n}, 38px)` }}>
-      {st.matrix.map((row: number[], i: number) =>
-        row.map((v: number, j: number) => {
-          const starred = starsSet.has(key(i, j))
-          const covered = st.rcov?.[i] || st.ccov?.[j]
-          const zero = Math.abs(v) < 0.5
-          const primed = st.primed && st.primed[0] === i && st.primed[1] === j
-          return (
-            <div
-              key={key(i, j)}
-              className="h-[38px] grid place-items-center text-[12px] tnum rounded-[3px] relative transition-all"
-              style={{
-                background: starred ? '#2DD4BF22' : covered ? '#0a0e14' : '#161d28',
-                border: starred ? '1.5px solid #2DD4BF' : zero ? '1px solid #38BDF855' : '1px solid #1F2A38',
-                color: starred ? '#2DD4BF' : zero ? '#E6EDF3' : '#8B98A9',
-                opacity: covered && !starred ? 0.45 : 1,
-              }}
-            >
-              {Math.round(v)}
-              {primed && <span className="absolute top-0.5 right-1 text-[8px] text-delta">′</span>}
-            </div>
-          )
-        }),
-      )}
+    <div className="inline-grid gap-[3px]" style={{ gridTemplateColumns: `52px repeat(${n}, 40px)` }}>
+      <div />
+      {cols.map((c: any, j: number) => (
+        <div key={j} className="flex flex-col items-center leading-none pb-0.5">
+          <span className="hud text-[7.5px]" style={{ color: c.level ? SEV_COLOR[c.level] : '#56657A' }}>
+            {c.level || '·'}
+          </span>
+          <span className="tnum text-[7px] text-faint">{c.id}</span>
+        </div>
+      ))}
+      {st.matrix.map((row: number[], i: number) => (
+        <Fragment key={i}>
+          <div className="tnum text-[9px] text-muted flex items-center justify-end pr-1.5">{rows[i] || '·'}</div>
+          {row.map((v: number, j: number) => {
+            const starred = starsSet.has(key(i, j))
+            const covered = st.rcov?.[i] || st.ccov?.[j]
+            const zero = Math.abs(v) < 0.5
+            const primed = st.primed && st.primed[0] === i && st.primed[1] === j
+            return (
+              <div
+                key={key(i, j)}
+                className="h-[40px] grid place-items-center text-[11px] tnum rounded-[3px] relative transition-all"
+                style={{
+                  background: starred ? '#2DD4BF22' : covered ? '#0a0e14' : '#161d28',
+                  border: starred ? '1.5px solid #2DD4BF' : zero ? '1px solid #38BDF855' : '1px solid #1F2A38',
+                  color: starred ? '#2DD4BF' : zero ? '#E6EDF3' : '#8B98A9',
+                  opacity: covered && !starred ? 0.45 : 1,
+                }}
+              >
+                {Math.round(v)}
+                {primed && <span className="absolute top-0.5 right-1 text-[8px] text-delta">′</span>}
+              </div>
+            )
+          })}
+        </Fragment>
+      ))}
     </div>
   )
 }
 
-function Tree({ tree, total }: { tree: any; total: number }) {
+function Tree({ tree }: { tree: any }) {
   const { list } = tree
   if (!list.length) return <div className="text-faint text-[11px] hud">building tree…</div>
-  const SPX = 30
-  const SPY = 62
+  const SPX = 26
+  const SPY = 56
   const maxLevel = Math.max(...list.map((d: any) => d.level))
   const widths: Record<number, number> = {}
   list.forEach((d: any) => (widths[d.level] = Math.max(widths[d.level] || 0, d.ord + 1)))
   const maxW = Math.max(...Object.values(widths))
-  const W = Math.max(360, maxW * SPX + 60)
-  const H = (maxLevel + 1) * SPY + 30
-  const pos = (d: any) => ({
-    x: W / 2 + (d.ord - (widths[d.level] - 1) / 2) * SPX,
-    y: 24 + d.level * SPY,
-  })
+  const W = Math.max(340, maxW * SPX + 50)
+  const H = (maxLevel + 1) * SPY + 26
+  const pos = (d: any) => ({ x: W / 2 + (d.ord - (widths[d.level] - 1) / 2) * SPX, y: 20 + d.level * SPY })
   const byId = new Map(list.map((d: any) => [d.id, d]))
   return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: 380 }}>
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ maxHeight: 360 }}>
       {list.map((d: any) => {
         const p = byId.get(d.parent)
         if (!p) return null
@@ -108,10 +119,7 @@ function Tree({ tree, total }: { tree: any; total: number }) {
         const c = STATE_COLOR[d.state]
         return (
           <g key={d.id} opacity={d.state === 'pruned' ? 0.5 : 1}>
-            <circle cx={p.x} cy={p.y} r={d.state === 'incumbent' ? 7 : 5.5} fill={`${c}22`} stroke={c} strokeWidth={1.4} />
-            <text x={p.x} y={p.y - 9} fontSize={7} fill="#56657A" textAnchor="middle" fontFamily="JetBrains Mono">
-              {Math.round(d.bound)}
-            </text>
+            <circle cx={p.x} cy={p.y} r={d.state === 'incumbent' ? 6 : 4.5} fill={`${c}22`} stroke={c} strokeWidth={1.3} />
           </g>
         )
       })}
@@ -122,7 +130,7 @@ function Tree({ tree, total }: { tree: any; total: number }) {
 export default function AssignmentScope() {
   const [d, setD] = useState<any>(null)
   useEffect(() => {
-    fetch('/api/algo/assignment?n=5').then((r) => r.json()).then(setD).catch(() => {})
+    fetch('/api/algo/assignment').then((r) => r.json()).then(setD).catch(() => {})
   }, [])
 
   const hungLen = d?.hungarian.trace.length ?? 0
@@ -140,33 +148,39 @@ export default function AssignmentScope() {
   if (!d || !st || !tree)
     return <div className="flex-1 grid place-items-center text-faint hud tracking-widest text-[12px]">SOLVING…</div>
 
-  const nodesExplored = tree.list.length
-
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="px-4 py-2 border-b border-hair flex items-center gap-3">
+        <span className="hud text-[10px] tracking-[0.16em] text-muted">UNIT → CALL ASSIGNMENT</span>
+        <span
+          className="hud text-[8px] px-1.5 py-0.5 rounded-sm"
+          style={{
+            color: d.live ? '#34D399' : '#FFC93C',
+            background: d.live ? '#34D39915' : '#FFC93C15',
+            border: `1px solid ${d.live ? '#34D39955' : '#FFC93C55'}`,
+          }}
+        >
+          {d.live ? '● LIVE — PENDING CALLS NOW' : '◔ MOST RECENT DECISION'}
+        </span>
+        <span className="text-[9px] text-faint ml-auto">cost = (top survival value − this unit's value); minimise ⇒ maximise lives</span>
+      </div>
       <div className="flex-1 grid grid-cols-2 overflow-hidden">
-        {/* Hungarian */}
         <div className="flex flex-col items-center justify-center gap-4 border-r border-hair p-4">
           <div className="text-center">
-            <div className="hud text-[12px] tracking-[0.14em] text-optimal">HUNGARIAN · KUHN–MUNKRES</div>
-            <div className="text-[10px] text-faint mt-0.5">
-              cost-matrix reduction · O(n³) · phase <span className="text-muted">{st.phase}</span>
-            </div>
+            <div className="hud text-[12px] tracking-[0.14em] text-optimal">HUNGARIAN · KUHN–MUNKRES · O(n³)</div>
+            <div className="text-[10px] text-faint mt-0.5">cost-matrix reduction · phase <span className="text-muted">{st.phase}</span></div>
           </div>
-          <Matrix st={st} n={d.n} starsSet={starsSet} />
-          <div className="text-[10px] tnum text-muted">
-            optimal cost <span className="text-optimal">{d.optimal}</span> · ◻ starred zero = assignment
-          </div>
+          <Matrix st={st} rows={d.rows} cols={d.cols} starsSet={starsSet} />
+          <div className="text-[10px] tnum text-muted">◻ starred zero = the chosen assignment · optimal cost <span className="text-optimal">{d.optimal}</span></div>
         </div>
-        {/* B&B */}
-        <div className="flex flex-col items-center justify-start gap-3 p-4 overflow-auto">
+        <div className="flex flex-col items-center justify-start gap-2 p-4 overflow-auto">
           <div className="text-center">
             <div className="hud text-[12px] tracking-[0.14em] text-delta">BRANCH & BOUND</div>
             <div className="text-[10px] text-faint mt-0.5">
-              search tree · nodes explored <span className="text-delta tnum">{nodesExplored}</span> / {d.bnb.nodes}
+              search tree · nodes explored <span className="text-delta tnum">{tree.list.length}</span> / {d.bnb.nodes}
             </div>
           </div>
-          <Tree tree={tree} total={d.bnb.total} />
+          <Tree tree={tree} />
           <div className="flex gap-3 text-[9px] hud">
             <span className="text-bravo">● ACTIVE</span>
             <span className="text-alpha">● INCUMBENT</span>

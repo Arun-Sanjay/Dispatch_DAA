@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/store'
 import { CollapseBtn, CollapsedRail, PanelTitle, SurvivalRing } from '../components/ui'
 import { SEV_COLOR, UNIT_COLOR } from '../theme/palette'
@@ -11,6 +11,10 @@ const DESC: Record<string, string> = {
 }
 
 interface Entry { rationale: Rationale; level: string; unit: string; t: number }
+
+function shortHosp(name: string) {
+  return name.replace(/\s*Hospital$/i, '').replace(/\s*Med$/i, '')
+}
 
 function Empty() {
   return (
@@ -48,8 +52,18 @@ export default function DecisionInspector() {
   const setPinned = useStore((s) => s.setPinned)
   const setScope = useStore((s) => s.setScope)
   const calls = useStore((s) => s.state?.calls)
+  const init = useStore((s) => s.init)
   const toggle = useStore((s) => s.toggleCollapsed)
   const isCollapsed = useStore((s) => s.collapsed.decision)
+  const hospitalOf = useMemo(() => {
+    const m: Record<string, string> = {}
+    if (init) {
+      const sName: Record<number, string> = {}
+      init.stations.forEach((s) => (sName[s.id] = s.name))
+      init.fleet.forEach((f) => (m[f.id] = sName[f.station] || ''))
+    }
+    return m
+  }, [init])
   const [byCall, setByCall] = useState<Record<string, Entry>>({})
   const [latest, setLatest] = useState<string | null>(null)
   const [expand, setExpand] = useState(false)
@@ -142,7 +156,7 @@ export default function DecisionInspector() {
 
         {/* DISPATCH SUMMARY */}
         <Section label="DISPATCH DECISION">
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 mb-1.5">
             <span className="hud text-[9px] px-1.5 py-0.5 rounded-sm"
               style={{ color: UNIT_COLOR[ch.type], background: `${UNIT_COLOR[ch.type]}1A`, border: `1px solid ${UNIT_COLOR[ch.type]}55` }}>
               {ch.type}
@@ -150,6 +164,13 @@ export default function DecisionInspector() {
             <span className="tnum text-[13px] text-ink">{ch.unit}</span>
             <span className="text-[10px] text-muted">dispatched</span>
           </div>
+          {hospitalOf[ch.unit] && (
+            <div className="mb-2 flex items-center gap-1.5 text-[10px]">
+              <span className="text-charlie">▣</span>
+              <span className="text-faint">based at</span>
+              <span className="hud text-[10px] tracking-wide text-muted">{hospitalOf[ch.unit]}</span>
+            </div>
+          )}
           <div className="flex gap-1">
             <Stat label="ETA" value={`${ch.travel_min.toFixed(1)}m`} color="#FFC93C" />
             <Stat label="SURVIVAL" value={`${ch.survival_pct}%`} color={color} />
@@ -244,14 +265,22 @@ export default function DecisionInspector() {
               </div>
               {r.candidates.map((cand) => {
                 const isChosen = cand.tags.includes('chosen')
+                const hosp = hospitalOf[cand.unit]
                 return (
-                  <div key={cand.unit} className="flex items-center gap-1 text-[10px] px-1 py-0.5 rounded-sm"
+                  <div key={cand.unit} className="px-1 py-0.5 rounded-sm"
                     style={{ background: isChosen ? '#2DD4BF1A' : 'transparent', border: `1px solid ${isChosen ? '#2DD4BF55' : 'transparent'}` }}>
-                    <span className="tnum w-14 truncate" style={{ color: UNIT_COLOR[cand.type] }}>{cand.unit}</span>
-                    <span className="tnum w-9 text-right text-muted">{cand.travel_min != null ? `${cand.travel_min}m` : '—'}</span>
-                    <span className="tnum w-9 text-right text-muted">{Math.round(cand.capability * 100)}%</span>
-                    <span className="tnum w-10 text-right" style={{ color: isChosen ? '#2DD4BF' : '#8B98A9' }}>{cand.value.toFixed(0)}</span>
-                    {cand.reason && <span className="text-[8px] text-faint truncate flex-1">· {cand.reason}</span>}
+                    <div className="flex items-center gap-1 text-[10px]">
+                      <span className="tnum w-14 truncate" style={{ color: UNIT_COLOR[cand.type] }}>{cand.unit}</span>
+                      <span className="tnum w-9 text-right text-muted">{cand.travel_min != null ? `${cand.travel_min}m` : '—'}</span>
+                      <span className="tnum w-9 text-right text-muted">{Math.round(cand.capability * 100)}%</span>
+                      <span className="tnum w-10 text-right" style={{ color: isChosen ? '#2DD4BF' : '#8B98A9' }}>{cand.value.toFixed(0)}</span>
+                    </div>
+                    {(hosp || cand.reason) && (
+                      <div className="flex items-center gap-1 text-[8px] text-faint pl-0.5 leading-tight">
+                        {hosp && <span className="text-charlie/70">▣ {shortHosp(hosp)}</span>}
+                        {cand.reason && <span className="truncate">· {cand.reason}</span>}
+                      </div>
+                    )}
                   </div>
                 )
               })}
