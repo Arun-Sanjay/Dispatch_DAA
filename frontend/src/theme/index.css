@@ -1,0 +1,210 @@
+@import 'tailwindcss';
+
+/* ============================================================ design tokens */
+@theme {
+  /* Canvas — near-black, cool, layered */
+  --color-void: #0a0e14;
+  --color-panel: #121821;
+  --color-panelhi: #161d28;
+  --color-hair: #1f2a38;
+  --color-grid: #16202c;
+
+  /* Text */
+  --color-ink: #e6edf3;
+  --color-muted: #8b98a9;
+  --color-faint: #56657a;
+
+  /* Severity scale — color always means urgency (Echo → Omega) */
+  --color-echo: #ff2d3b;
+  --color-delta: #ff7a1a;
+  --color-charlie: #ffc93c;
+  --color-bravo: #38bdf8;
+  --color-alpha: #34d399;
+  --color-omega: #64748b;
+
+  /* Engine identity (the comparison) */
+  --color-optimal: #2dd4bf;
+  --color-naive: #6b7280;
+
+  --font-hud: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+}
+
+/* ============================================================ base */
+:root {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  letter-spacing: 0.01em;
+}
+::selection {
+  background: color-mix(in oklab, var(--color-optimal) 35%, transparent);
+  color: #fff;
+}
+
+/* Telemetry numerals read like instruments. */
+.tnum {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.hud {
+  font-family: var(--font-hud);
+  letter-spacing: 0.08em;
+}
+.hud-tight {
+  font-family: var(--font-hud);
+  letter-spacing: 0.02em;
+}
+
+/* ============================================================ surfaces */
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-hair);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.02) inset,
+    0 16px 40px -24px rgba(0, 0, 0, 0.9);
+}
+.panel-hi {
+  background: var(--color-panelhi);
+  border: 1px solid var(--color-hair);
+}
+.hairline {
+  border-color: var(--color-hair);
+}
+.divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-hair) 12%,
+    var(--color-hair) 88%,
+    transparent
+  );
+}
+
+/* ============================================================ texture FX */
+.fx-scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 2px,
+    rgba(0, 0, 0, 0.13) 3px,
+    transparent 4px
+  );
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+.fx-vignette::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 59;
+  background: radial-gradient(120% 120% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.fx-grain::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 58;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* faint structural grid for empty surfaces */
+.hud-grid {
+  background-image:
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* ============================================================ scrollbars */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-hair);
+  border-radius: 2px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #2b3a4d;
+}
+
+/* ============================================================ motion */
+@keyframes dp-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.dp-pulse {
+  animation: dp-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dp-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+.dp-blink {
+  animation: dp-blink 1s steps(2, end) infinite;
+}
+@keyframes dp-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* status dot */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  flex: none;
+}
+
+/* maplibre canvas should never grab text selection styles */
+.maplibregl-map {
+  font-family: var(--font-mono) !important;
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(10, 14, 20, 0.6) !important;
+  color: var(--color-faint) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-faint) !important;
+}

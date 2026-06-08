@@ -1,0 +1,19 @@
+# Core runtime
+fastapi
+uvicorn[standard]
+numpy
+scipy
+networkx
+pydantic
+orjson
+
+# Testing
+pytest
+
+# Phase 1 — road-graph build (heavy, optional; runtime uses the cached JSON)
+# osmnx
+
+# Phase 3 — analysis harness
+# pandas
+# matplotlib
+# seaborn
